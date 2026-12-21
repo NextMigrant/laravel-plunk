@@ -49,6 +49,7 @@ Add your configuration to `.env`:
 PLUNK_SECRET_KEY=sk_your_secret_key
 PLUNK_PUBLIC_KEY=pk_your_public_key           # Required for event tracking
 PLUNK_BASE_API_URL=https://next-api.useplunk.com  # Override for self-hosted instances
+PLUNK_VERIFY_TIMEOUT=3                         # Optional: seconds before verifyEmail() gives up
 ```
 
 ## Quick Start
@@ -325,8 +326,16 @@ return [
         'times' => 3,
         'sleep' => 100, // milliseconds
     ],
+    'verify'     => [
+        'timeout'     => env('PLUNK_VERIFY_TIMEOUT', 3), // seconds
+        'retry_times' => 1,
+    ],
 ];
 ```
+
+`timeout` and `retry` apply to every endpoint except email verification. Retries cover connection failures, 429 and 5xx responses.
+
+`verify` configures a separate client used only by `Plunk::verifyEmail()`. Verification usually runs while a person waits on a form, so it gives up quickly: a 3-second timeout (`PLUNK_VERIFY_TIMEOUT`) and a single attempt (`retry_times` is the total number of attempts, so `1` means no retries). When it gives up it throws `Illuminate\Http\Client\ConnectionException` (timeout or network error) or `PlunkException` (error response), so you can fall back to accepting the address unchecked.
 
 ## Error Handling
 

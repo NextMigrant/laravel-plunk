@@ -2,8 +2,10 @@
 
 namespace NextMigrant\Plunk;
 
+use Illuminate\Http\Client\ConnectionException;
 use NextMigrant\Plunk\Data\EmailVerification;
 use NextMigrant\Plunk\Exceptions\AuthenticationException;
+use NextMigrant\Plunk\Exceptions\PlunkException;
 use NextMigrant\Plunk\Resources\Campaigns;
 use NextMigrant\Plunk\Resources\Contacts;
 use NextMigrant\Plunk\Resources\Events;
@@ -13,9 +15,19 @@ use NextMigrant\Plunk\Resources\Transactional;
 
 class PlunkManager
 {
+    /**
+     * Used when the config array has no base_api_url (e.g. when the manager
+     * is constructed directly instead of from the package config).
+     */
+    public const DEFAULT_BASE_URL = 'https://next-api.useplunk.com';
+
+    protected readonly string $baseUrl;
+
     protected PlunkClient $client;
 
     protected ?PlunkClient $publicClient = null;
+
+    protected ?PlunkClient $verifyClient = null;
 
     protected ?Contacts $contacts = null;
 
@@ -42,8 +54,10 @@ class PlunkManager
             );
         }
 
+        $this->baseUrl = $this->config['base_api_url'] ?? self::DEFAULT_BASE_URL;
+
         $this->client = new PlunkClient(
-            baseUrl: $this->config['base_api_url'] ?? 'https://next-api.useplunk.com',
+            baseUrl: $this->baseUrl,
             apiKey: $this->config['secret_key'],
             timeout: $this->config['timeout'] ?? 30,
             retryTimes: $this->config['retry']['times'] ?? 3,
@@ -54,7 +68,7 @@ class PlunkManager
         // Used by the Events resource for the /v1/track endpoint.
         if (! empty($this->config['public_key'])) {
             $this->publicClient = new PlunkClient(
-                baseUrl: $this->config['base_api_url'] ?? 'https://next-api.useplunk.com',
+                baseUrl: $this->baseUrl,
                 apiKey: $this->config['public_key'],
                 timeout: $this->config['timeout'] ?? 30,
                 retryTimes: $this->config['retry']['times'] ?? 3,
@@ -125,14 +139,35 @@ class PlunkManager
      * Verify an email address.
      *
      * Checks format, MX records, disposable domains, and performs typo detection.
+     *
+     * Uses a dedicated client with a short timeout and no retries by default
+     * (see the `verify` config section), so a slow API fails fast instead of
+     * holding up the request that is waiting on it.
+     *
+     * @throws PlunkException
+     * @throws ConnectionException
      */
     public function verifyEmail(string $email): EmailVerification
     {
-        $response = $this->client->post('/v1/verify', [
+        $response = $this->verifyClient()->post('/v1/verify', [
             'email' => $email,
         ]);
 
         return EmailVerification::fromArray($response);
+    }
+
+    /**
+     * Build (once) the fail-fast client used for email verification.
+     */
+    private function verifyClient(): PlunkClient
+    {
+        return $this->verifyClient ??= new PlunkClient(
+            baseUrl: $this->baseUrl,
+            apiKey: $this->config['secret_key'],
+            timeout: $this->config['verify']['timeout'] ?? 3,
+            retryTimes: $this->config['verify']['retry_times'] ?? 1,
+            retrySleep: 0,
+        );
     }
 
     /**

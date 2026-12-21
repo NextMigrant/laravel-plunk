@@ -60,4 +60,20 @@ return [
         'sleep' => 100, // milliseconds
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification
+    |--------------------------------------------------------------------------
+    |
+    | Email verification (/v1/verify) usually runs while a person waits on a
+    | form submission, so it uses its own client that gives up quickly: a
+    | short timeout (in seconds) and no retries by default. The timeout and
+    | retry settings above do not apply to it.
+    |
+    */
+    'verify' => [
+        'timeout' => env('PLUNK_VERIFY_TIMEOUT', 3),
+        'retry_times' => 1,
+    ],
+
 ];
