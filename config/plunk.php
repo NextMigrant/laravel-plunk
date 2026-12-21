@@ -67,8 +67,8 @@ return [
     |
     | Email verification (/v1/verify) usually runs while a person waits on a
     | form submission, so it uses its own client that gives up quickly: a
-    | short timeout (in seconds) and no retries by default. The timeout and
-    | retry settings above do not apply to it.
+    | short timeout (whole seconds, minimum 1) and no retries by default. The
+    | timeout and retry settings above do not apply to it.
     |
     */
     'verify' => [

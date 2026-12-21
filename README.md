@@ -335,7 +335,7 @@ return [
 
 `timeout` and `retry` apply to every endpoint except email verification. Retries cover connection failures, 429 and 5xx responses.
 
-`verify` configures a separate client used only by `Plunk::verifyEmail()`. Verification usually runs while a person waits on a form, so it gives up quickly: a 3-second timeout (`PLUNK_VERIFY_TIMEOUT`) and a single attempt (`retry_times` is the total number of attempts, so `1` means no retries). When it gives up it throws `Illuminate\Http\Client\ConnectionException` (timeout or network error) or `PlunkException` (error response), so you can fall back to accepting the address unchecked.
+`verify` configures a separate client used only by `Plunk::verifyEmail()`. Verification usually runs while a person waits on a form, so it gives up quickly: a 3-second timeout (`PLUNK_VERIFY_TIMEOUT`, whole seconds: fractions round up, values below 1 become 1, and an empty or non-numeric value uses the default) and a single attempt (`retry_times` is the total number of attempts, so `1` means no retries). When it gives up it throws `Illuminate\Http\Client\ConnectionException` (timeout or network error) or `PlunkException` (error response), so you can fall back to accepting the address unchecked.
 
 ## Error Handling
 

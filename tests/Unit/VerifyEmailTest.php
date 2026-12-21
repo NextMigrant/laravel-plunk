@@ -109,3 +109,29 @@ it('falls back to the default base URL when none is configured', function () {
 
     Http::assertSent(fn ($request) => $request->url() === PlunkManager::DEFAULT_BASE_URL.'/v1/verify');
 });
+
+it('normalises the verify timeout from the environment', function (mixed $configured, int $expected) {
+    config()->set('plunk.verify.timeout', $configured);
+
+    $timeout = null;
+
+    Http::fake(function ($request, array $options) use (&$timeout) {
+        $timeout = $options['timeout'] ?? null;
+
+        return Http::response(['success' => true, 'data' => ['email' => 'user@example.com', 'valid' => true]]);
+    });
+
+    freshManager()->verifyEmail('user@example.com');
+
+    expect($timeout)->toBe($expected);
+})->with([
+    'empty string' => ['', 3],
+    'null' => [null, 3],
+    'non-numeric' => ['abc', 3],
+    'numeric string' => ['5', 5],
+    'integer' => [7, 7],
+    'fraction below one' => ['0.5', 1],
+    'fraction above one' => ['2.5', 3],
+    'zero' => ['0', 1],
+    'negative' => ['-4', 1],
+]);

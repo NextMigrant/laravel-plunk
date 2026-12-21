@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-20
+
+### Fixed
+- An empty or non-numeric `PLUNK_VERIFY_TIMEOUT` made `Plunk::verifyEmail()` throw a `TypeError`. It now falls back to the 3-second default.
+- A fractional or zero `PLUNK_VERIFY_TIMEOUT` (e.g. `0.5`) became a timeout of 0, which the HTTP client treats as no timeout. Fractions now round up to whole seconds, with a minimum of 1.
+
 ## [1.1.0] - 2026-12-20
 
 ### Changed

@@ -164,10 +164,28 @@ class PlunkManager
         return $this->verifyClient ??= new PlunkClient(
             baseUrl: $this->baseUrl,
             apiKey: $this->config['secret_key'],
-            timeout: $this->config['verify']['timeout'] ?? 3,
+            timeout: $this->verifyTimeout(),
             retryTimes: $this->config['verify']['retry_times'] ?? 1,
             retrySleep: 0,
         );
+    }
+
+    /**
+     * The verify timeout in whole seconds, at least 1.
+     *
+     * The value usually comes from PLUNK_VERIFY_TIMEOUT as a string. An empty
+     * or non-numeric value falls back to the 3-second default, and fractions
+     * round up, because a timeout of 0 means "wait forever" to the HTTP client.
+     */
+    private function verifyTimeout(): int
+    {
+        $timeout = $this->config['verify']['timeout'] ?? null;
+
+        if (! is_numeric($timeout)) {
+            return 3;
+        }
+
+        return max(1, (int) ceil((float) $timeout));
     }
 
     /**
